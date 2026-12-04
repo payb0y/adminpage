@@ -1,9 +1,9 @@
 <template>
   <section class="projects-map">
     <!-- Folds like the dashboard's other sections (Organization Insights is the
-         model): the whole header is the button. It opens by default — the map
-         is the one section read at a glance — and says what it holds when
-         folded, so folding loses the count but not the news. -->
+         model): the whole header is the button. It starts folded, and says
+         what it holds when folded, so folding loses the count but not the
+         news. The map itself is built on first unfold. -->
     <h3 class="projects-map__heading">
       <button
         type="button"
@@ -244,7 +244,7 @@ export default {
   },
   data() {
     return {
-      collapsed: false,
+      collapsed: true,
       statusFilter: Object.assign({}, DEFAULT_STATUS_FILTER),
       assigneeFilter: "",
       searchFilter: "",
