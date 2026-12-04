@@ -36,6 +36,7 @@
           :kpi="projectsKpi"
           :can-create="isOrgAdmin"
           @filter-projects="onFilterProjects"
+          @filter-issues="onFilterTasks('due', 'overdue')"
           @create-project="onCreateProject"
         />
         <ProgressionKpiCard

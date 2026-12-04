@@ -6,6 +6,7 @@
         v-if="projectsKpi"
         :kpi="projectsKpi"
         @filter-projects="onFilterProjects"
+        @filter-issues="onFilterTasks('due', 'overdue')"
       />
       <TasksKpiCard
         v-if="tasksKpi"

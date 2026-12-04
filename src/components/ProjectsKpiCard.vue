@@ -69,11 +69,22 @@
     <!-- Issue count — full-width footer, same geometry as TasksKpiCard's
          oldest-task footer and ProgressionKpiCard's near-done line so the
          footers share one band. Not a donut slice: a project can be
-         Active and have an issue at once, so it sits outside the breakdown. -->
+         Active and have an issue at once, so it sits outside the breakdown.
+         With issues it drills down like the status rows: an issue is an open
+         task past its due date, so it opens Project Details on "Has Overdue",
+         the filter the Tasks card's Overdue row uses. -->
     <div
       v-if="total > 0"
       class="iz-kpi__footer projects-kpi__issues"
-      :class="{ 'projects-kpi__issues--clear': withIssue === 0 }"
+      :class="{
+        'projects-kpi__issues--clear': withIssue === 0,
+        'projects-kpi__issues--clickable': withIssue > 0,
+      }"
+      :role="withIssue > 0 ? 'button' : null"
+      :tabindex="withIssue > 0 ? 0 : null"
+      @click="onIssuesClick"
+      @keydown.enter.prevent="onIssuesClick"
+      @keydown.space.prevent="onIssuesClick"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -218,6 +229,9 @@ export default {
     },
   },
   methods: {
+    onIssuesClick: function () {
+      if (this.withIssue > 0) this.$emit("filter-issues");
+    },
     /* Resolve theme tokens at render time rather than hardcoding hexes: the
        chart then follows the In Zicht palette, and light/dark automatically,
        instead of drifting from it. getComputedStyle resolves the var() chain,
@@ -320,6 +334,20 @@ button.projects-kpi__row:active {
 .projects-kpi__issues {
   background: var(--color-badge-danger-bg);
   color: var(--color-badge-warning-text);
+}
+
+.projects-kpi__issues--clickable {
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.projects-kpi__issues--clickable:hover {
+  filter: brightness(0.96);
+}
+
+.projects-kpi__issues--clickable:focus-visible {
+  outline: 2px solid var(--color-primary-element);
+  outline-offset: 2px;
 }
 
 .projects-kpi__issues svg {
