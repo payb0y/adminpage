@@ -1295,7 +1295,24 @@
         "‹ Prev": "‹ Vorige",
         "€{price}/mo": "€ {price} per maand",
         "← Back": "← Vorige",
-        "✕ Clear": "✕ Filters wissen"
+        "✕ Clear": "✕ Filters wissen",
+        "All active projects have valid dates and durations.": "Alle actieve projecten hebben geldige datums en looptijden.",
+        "All scheduled projects line up within this period.": "Alle ingeplande projecten sluiten aan binnen deze periode.",
+        "Click a project to open its timeline": "Klik op een project om direct de tijdlijn te openen",
+        "Deck board": "Deck-bord",
+        "Deck card": "Deck-kaart",
+        "Gaps": "Onderbrekingen",
+        "No open planning gaps": "Geen openstaande onderbrekingen",
+        "No schedule issues": "Geen planningsproblemen",
+        "Open project timeline: {name}": "Projecttijdlijn openen: {name}",
+        "Planning attention": "Planningsaandacht",
+        "Planning attention tabs": "Tabbladen voor planningsaandacht",
+        "Planning conflicts": "Planningsconflicten",
+        "Schedule": "Planning",
+        "Schedule issues": "Planningsproblemen",
+        "Team: {team}": "Team: {team}",
+        "To schedule: no actual start yet": "In te plannen: nog geen daadwerkelijke start",
+        "{project} → Project timeline": "{project} → Projecttijdlijn"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }
