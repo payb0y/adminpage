@@ -1,13 +1,13 @@
 <template>
   <div class="ocr-settings">
     <p class="ocr-settings__intro">
-      {{ t("Define the fields OCR should extract from each kind of document.") }}
+      {{ t("Define the fields AI should extract from each kind of document.") }}
     </p>
 
     <p v-if="error && !editorOpen" class="ocr-settings__error" role="alert">{{ error }}</p>
 
     <div v-if="loading" class="iz-empty ocr-settings__loading">
-      {{ t("Loading OCR document types…") }}
+      {{ t("Loading AI document types…") }}
     </div>
 
     <template v-else>
@@ -105,7 +105,7 @@
 
     <ConfirmDialog
       v-if="showDeleteConfirmation"
-      :title="t('Delete OCR document type?')"
+      :title="t('Delete AI document type?')"
       :message="t('The document type \'{name}\' will be permanently deleted.', { name: form.name })"
       :confirm-label="t('Delete type')"
       :busy-label="t('Deleting...')"
@@ -143,7 +143,7 @@ function emptyForm() {
 }
 
 /**
- * OCR document types, as a list that expands one editor at a time.
+ * AI document types, as a list that expands one editor at a time.
  *
  * This used to be a two-pane sidebar + editor, which worked at modal height.
  * It now renders inline in Organization Insights, where a persistent split
@@ -213,8 +213,8 @@ export default {
         // closed list rather than the modal's old always-open create form.
         this.closeEditor();
       } catch (error) {
-        console.error("Failed to load organization OCR document types", error);
-        this.error = this.errorMessage(error, t("Could not load OCR document types."));
+        console.error("Failed to load organization AI document types", error);
+        this.error = this.errorMessage(error, t("Could not load AI document types."));
       } finally {
         this.loading = false;
       }
@@ -316,8 +316,8 @@ export default {
         this.selectedTypeId = saved && saved.id ? Number(saved.id) : this.form.id;
         await this.loadDocumentTypes();
       } catch (error) {
-        console.error("Failed to save organization OCR document type", error);
-        this.error = this.errorMessage(error, t("Could not save the OCR document type."));
+        console.error("Failed to save organization AI document type", error);
+        this.error = this.errorMessage(error, t("Could not save the AI document type."));
       } finally {
         this.saving = false;
       }
@@ -333,8 +333,8 @@ export default {
         this.editorOpen = false;
         await this.loadDocumentTypes();
       } catch (error) {
-        console.error("Failed to delete organization OCR document type", error);
-        this.deleteError = this.errorMessage(error, t("Could not delete the OCR document type."));
+        console.error("Failed to delete organization AI document type", error);
+        this.deleteError = this.errorMessage(error, t("Could not delete the AI document type."));
       } finally {
         this.deleting = false;
       }

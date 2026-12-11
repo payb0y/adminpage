@@ -22,7 +22,7 @@
     <div class="ocr-editor__fields-block">
       <span class="iz-label">{{ t("Extraction fields") }}</span>
       <p class="ocr-editor__hint">
-        {{ t("Every data point OCR must pull out of this kind of document.") }}
+        {{ t("Every data point AI must pull out of this kind of document.") }}
       </p>
       <div class="ocr-editor__fields">
         <div

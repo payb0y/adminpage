@@ -370,7 +370,7 @@
               <OrganizationPdfSettings :organization-id="orgId" />
             </div>
             <div class="insights-panel__settings-block">
-              <h4 class="insights-panel__settings-sub">{{ t("OCR document types") }}</h4>
+              <h4 class="insights-panel__settings-sub">{{ t("AI document types") }}</h4>
               <OrganizationOcrSettings :organization-id="orgId" />
             </div>
           </template>
@@ -538,7 +538,7 @@ export default {
         { id: "capacity", label: t("Capacity"), summary: this.storageNavigationSummary },
       );
       if (this.resourceCells.length) items.push({ id: "resources", label: t("Resources"), summary: t("Files, notes and collaboration") });
-      if (this.showSettings) items.push({ id: "settings", label: t("Project defaults"), summary: t("PDF template and OCR types") });
+      if (this.showSettings) items.push({ id: "settings", label: t("Project defaults"), summary: t("PDF template and AI types") });
       return items;
     },
     showTeams: function () {
