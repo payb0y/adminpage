@@ -99,6 +99,13 @@ stopped the app following dark mode; the backdrop is now
   `src/lib/projectTimeline.mjs` and `tests/projectTimeline.test.mjs` are
   identical in adminpage, superadminpage and employee_dashboard. See
   "Project Timeline" below.
+- **Modals sit under the side menu unless lifted.** Nextcloud's `#content` is
+  `position: fixed` (a stacking context), and custom_layout's `.cl-sidebar`
+  (z-index 1500) is its sibling, so an `iz-modal` rendered in the app is
+  covered by the menu on narrow screens whatever its z-index.
+  `MemberHandoverDialog` and `MemberWorkGuard` move their backdrop into a
+  `<body>` holder with `src/lib/liftLayer.mjs`; the vendored `ConfirmDialog`
+  does not yet.
 - A handful of documented local overrides remain and are deliberate: the alert
   tints on the Projects and Tasks KPI footers, toolbar control widths, the org
   avatar's 44px scale.
@@ -178,6 +185,7 @@ but the instance has to be rebuilt by hand.
 | `GET /` | `PageController#index` | Render authenticated dashboard |
 | `GET /api/data` | `DashboardController#getData` | Main dashboard JSON |
 | `GET /api/upcoming-tasks` | `DashboardController#getUpcomingTasks` | Proxies Deck upcoming API |
+| `GET /api/members/{userId}/handover-preview` | `DashboardController#getMemberHandoverPreview` | Read-only: what a member handover would move and leave (`MemberHandoverService`) |
 | `GET /public/{token}` | `PublicPageController#index` | Render public dashboard page |
 | `GET /api/public/{token}` | `PublicDashboardController#getData` | Public dashboard JSON |
 | `GET /api/public/{token}/projects/{projectId}/timeline` | `PublicDashboardController#getProjectTimeline` | One project's timeline summary for the public view |

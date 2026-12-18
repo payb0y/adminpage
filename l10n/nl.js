@@ -1313,6 +1313,158 @@ OC.L10N.register(
     "Schedule issues": "Planningsproblemen",
     "Team: {team}": "Team: {team}",
     "To schedule: no actual start yet": "In te plannen: nog geen daadwerkelijke start",
-    "{project} → Project timeline": "{project} → Projecttijdlijn"
+    "{project} → Project timeline": "{project} → Projecttijdlijn",
+    "Someone else takes over {source}'s projects, boards and roles.": "Iemand anders neemt de projecten, borden en rollen van {source} over.",
+    "Steps": "Stappen",
+    "Hand over to": "Overdragen aan",
+    "Choose a member…": "Kies een medewerker…",
+    "Members of this organisation only. External collaborators can't take over work.": "Alleen medewerkers van deze organisatie. Externe samenwerkingspartners kunnen geen werk overnemen.",
+    "Looking up {source}'s work…": "Het werk van {source} wordt opgezocht…",
+    "{source} owns no projects or boards and is on no projects, so there is nothing to hand over.": "{source} is geen eigenaar van projecten of borden en zit in geen enkel project. Er is dus niets over te dragen.",
+    "What {target} gets": "Wat {target} krijgt",
+    "What is handed over": "Wat wordt overgedragen",
+    "Projects {source} owns become {target}'s": "Projecten van {source} gaan naar {target}",
+    "Deck boards {source} owns become {target}'s": "Deck-borden van {source} gaan naar {target}",
+    "The boards of {projects}": "De borden van {projects}",
+    "With {source}'s project roles, the project chat and a private folder. On projects {target} is already on, {target} keeps their roles and gains {source}'s.": "Met de projectrollen van {source}, de projectchat en een eigen privémap. In projecten waarin {target} al zit, houdt {target} de eigen rollen en krijgt die van {source} erbij.",
+    "Options": "Opties",
+    "Move {source}'s cards on those boards to {target}": "Kaarten van {source} op die borden naar {target} verplaatsen",
+    "Take {source} off these projects afterwards": "{source} daarna uit deze projecten halen",
+    "Choose this when {source} is leaving. Left off, {source} keeps working alongside {target}. {source} stays a member of the organisation either way.": "Kies dit als {source} vertrekt. Zonder deze optie blijft {source} samen met {target} aan de projecten werken. {source} blijft in beide gevallen lid van de organisatie.",
+    "Hands over": "Draagt over",
+    "Takes over": "Neemt over",
+    "There is no undo. To reverse it, hand over from {target} back to {source}; projects {target} already owned would move too.": "Dit kan niet ongedaan worden gemaakt. Om het terug te draaien, draagt u het werk van {target} weer over aan {source}; projecten waarvan {target} al eigenaar was, gaan dan ook mee.",
+    "Your password": "Uw wachtwoord",
+    "Confirm it is you before changing other people's access.": "Bevestig dat u het bent voordat u de toegang van anderen wijzigt.",
+    "It runs in the background and usually takes a minute. You can close this window: the Handovers list under Organization Members keeps track.": "De overdracht loopt op de achtergrond en duurt meestal ongeveer een minuut. U kunt dit venster sluiten: de lijst Overdrachten onder Medewerkers houdt de voortgang bij.",
+    "Projects, roles and boards": "Projecten, rollen en borden",
+    "Finished": "Afgerond",
+    "Review handover": "Overdracht controleren",
+    "Back": "Terug",
+    "Hand over to {target}": "Overdragen aan {target}",
+    "Choose": "Kiezen",
+    "the new person": "de nieuwe persoon",
+    "Cards on those boards stay with {source}": "Kaarten op die borden blijven bij {source}",
+    "{source} is taken off these projects": "{source} wordt uit deze projecten gehaald",
+    "{source} stays on the projects": "{source} blijft in de projecten",
+    "Hand over {source}'s work": "Werk van {source} overdragen",
+    "{target} has taken over {source}'s work": "{target} heeft het werk van {source} overgenomen",
+    "The handover of {source}'s work stopped": "De overdracht van het werk van {source} is gestopt",
+    "Handing over {source}'s work to {target}": "Het werk van {source} wordt overgedragen aan {target}",
+    "{message} (HTTP {status})": "{message} (HTTP {status})",
+    "Couldn't look up what would be handed over.": "Kon niet opzoeken wat er overgedragen zou worden.",
+    "Wrong password. Try again.": "Onjuist wachtwoord. Probeer het opnieuw.",
+    "Couldn't start the handover. Try again.": "De overdracht kon niet worden gestart. Probeer het opnieuw.",
+    "Couldn't load the handover's progress.": "De voortgang van de overdracht kon niet worden geladen.",
+    "Confirm your password to retry.": "Bevestig uw wachtwoord om het opnieuw te proberen.",
+    "Couldn't retry the handover. Try again.": "De overdracht kon niet opnieuw worden gestart. Probeer het opnieuw.",
+    "Waiting": "Wachtend",
+    "Nothing after this step ran.": "De stappen hierna zijn niet uitgevoerd.",
+    "The organisation's admins got a notification.": "De beheerders van de organisatie hebben een melding gekregen.",
+    "Waiting for the background job…": "Wachten op de achtergrondtaak…",
+    "Nothing needed to change.": "Er hoefde niets te veranderen.",
+    "_{target} joins %n project {source} is on_::_{target} joins %n projects {source} is on_": [
+        "{target} komt in %n project waarin {source} zit",
+        "{target} komt in %n projecten waarin {source} zit"
+    ],
+    "_%n card {source} made or is assigned to on those boards._::_%n cards {source} made or is assigned to on those boards._": [
+        "%n kaart op die borden die {source} heeft gemaakt of toegewezen heeft gekregen.",
+        "%n kaarten op die borden die {source} heeft gemaakt of toegewezen heeft gekregen."
+    ],
+    "_Not moved: %n open card assigned to {source} on boards {source} doesn't own ({projects}). Reassign it in Deck._::_Not moved: %n open cards assigned to {source} on boards {source} doesn't own ({projects}). Reassign them in Deck._": [
+        "Niet verplaatst: %n openstaande kaart van {source} op borden waarvan {source} geen eigenaar is ({projects}). Wijs deze opnieuw toe in Deck.",
+        "Niet verplaatst: %n openstaande kaarten van {source} op borden waarvan {source} geen eigenaar is ({projects}). Wijs deze opnieuw toe in Deck."
+    ],
+    "_%n project changes owner to {target}_::_%n projects change owner to {target}_": [
+        "%n project krijgt {target} als eigenaar",
+        "%n projecten krijgen {target} als eigenaar"
+    ],
+    "_%n Deck board changes owner to {target}_::_%n Deck boards change owner to {target}_": [
+        "%n Deck-bord krijgt {target} als eigenaar",
+        "%n Deck-borden krijgen {target} als eigenaar"
+    ],
+    "_{target} joins %n project with {source}'s roles_::_{target} joins %n projects with {source}'s roles_": [
+        "{target} komt in %n project met de rollen van {source}",
+        "{target} komt in %n projecten met de rollen van {source}"
+    ],
+    "_%n card on those boards moves to {target}_::_%n cards on those boards move to {target}_": [
+        "%n kaart op die borden gaat naar {target}",
+        "%n kaarten op die borden gaan naar {target}"
+    ],
+    "_%n project now owned by {target}_::_%n projects now owned by {target}_": [
+        "%n project nu van {target}",
+        "%n projecten nu van {target}"
+    ],
+    "_%n Deck board now owned by {target}_::_%n Deck boards now owned by {target}_": [
+        "%n Deck-bord nu van {target}",
+        "%n Deck-borden nu van {target}"
+    ],
+    "_{target} added to %n project_::_{target} added to %n projects_": [
+        "{target} toegevoegd aan %n project",
+        "{target} toegevoegd aan %n projecten"
+    ],
+    "_{source} taken off %n project_::_{source} taken off %n projects_": [
+        "{source} uit %n project gehaald",
+        "{source} uit %n projecten gehaald"
+    ],
+    "_%n private folder made_::_%n private folders made_": [
+        "%n privémap aangemaakt",
+        "%n privémappen aangemaakt"
+    ],
+    "{name} still owns work": "{name} is nog eigenaar van werk",
+    "Remove anyway": "Toch verwijderen",
+    "Hand over first…": "Eerst overdragen…",
+    "Handover running…": "Overdracht loopt…",
+    "Hand over {name}'s work to another member": "Werk van {name} overdragen aan een andere medewerker",
+    "Hand over": "Overdragen",
+    "Work to hand over": "Over te dragen werk",
+    "Hand over work…": "Werk overdragen…",
+    "Handovers": "Overdrachten",
+    "The last 20, newest first": "De laatste 20, nieuwste eerst",
+    "From → to": "Van → naar",
+    "By": "Door",
+    "Status": "Status",
+    "What moved": "Wat is overgedragen",
+    "Retry…": "Opnieuw proberen…",
+    "No projects or boards to hand over.": "Geen projecten of borden om over te dragen.",
+    "Couldn't load handovers ({code})": "De overdrachten konden niet worden geladen ({code})",
+    "A step failed.": "Een stap is mislukt.",
+    "_Owns %n project_::_Owns %n projects_": [
+        "Eigenaar van %n project",
+        "Eigenaar van %n projecten"
+    ],
+    "_owns %n Deck board_::_owns %n Deck boards_": [
+        "eigenaar van %n Deck-bord",
+        "eigenaar van %n Deck-borden"
+    ],
+    "_on %n project_::_on %n projects_": [
+        "zit in %n project",
+        "zit in %n projecten"
+    ],
+    "_%n card on boards they own_::_%n cards on boards they own_": [
+        "%n kaart op eigen borden",
+        "%n kaarten op eigen borden"
+    ],
+    "Started|handover": "Gestart",
+    "The server did not start a handover.": "De server heeft geen overdracht gestart.",
+    "_%n project moved_::_%n projects moved_": [
+        "%n project overgedragen",
+        "%n projecten overgedragen"
+    ],
+    "_%n board moved_::_%n boards moved_": [
+        "%n bord overgedragen",
+        "%n borden overgedragen"
+    ],
+    "_%n membership added_::_%n memberships added_": [
+        "%n lidmaatschap toegevoegd",
+        "%n lidmaatschappen toegevoegd"
+    ],
+    "{name} owns projects and Deck boards in this organisation. If you remove {name} now, nobody owns them, and cards stay assigned to someone who can no longer open them.": "{name} is eigenaar van projecten en Deck-borden in deze organisatie. Als u {name} nu verwijdert, is niemand er nog eigenaar van, en blijven kaarten toegewezen aan iemand die ze niet meer kan openen.",
+    "{name} owns Deck boards in this organisation. If you remove {name} now, nobody owns them, and cards stay assigned to someone who can no longer open them.": "{name} is eigenaar van Deck-borden in deze organisatie. Als u {name} nu verwijdert, is niemand er nog eigenaar van, en blijven kaarten toegewezen aan iemand die ze niet meer kan openen.",
+    "{name} owns projects in this organisation. If you remove {name} now, nobody owns them, and cards stay assigned to someone who can no longer open them.": "{name} is eigenaar van projecten in deze organisatie. Als u {name} nu verwijdert, is niemand er nog eigenaar van, en blijven kaarten toegewezen aan iemand die ze niet meer kan openen.",
+    "_{target} is already on the project {source} is on_::_{target} is already on all %n projects {source} is on_": [
+        "{target} zit al in het project waarin {source} zit",
+        "{target} zit al in alle %n projecten waarin {source} zit"
+    ]
 },
 "nplurals=2; plural=(n != 1);");

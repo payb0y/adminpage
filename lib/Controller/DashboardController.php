@@ -10,6 +10,7 @@ use OCA\AdminPage\Service\CalendarService;
 use OCA\AdminPage\Service\DeckService;
 use OCA\AdminPage\Service\GeocodeService;
 use OCA\AdminPage\Service\KpiService;
+use OCA\AdminPage\Service\MemberHandoverService;
 use OCA\AdminPage\Service\OrgOverviewService;
 use OCA\AdminPage\Service\PublicTokenService;
 use OCA\AdminPage\Service\SignatureService;
@@ -33,6 +34,7 @@ class DashboardController extends Controller {
     private CalendarService $calendarService;
     private GeocodeService $geocodeService;
     private KpiService $kpiService;
+    private MemberHandoverService $memberHandoverService;
     private OrgOverviewService $orgOverviewService;
     private PublicTokenService $publicTokenService;
     private SignatureService $signatureService;
@@ -57,7 +59,8 @@ class DashboardController extends Controller {
         StorageMonitoringService $storageMonitoringService,
         IUserSession $userSession,
         LoggerInterface $logger,
-        IL10N $l
+        IL10N $l,
+        MemberHandoverService $memberHandoverService
     ) {
         parent::__construct($appName, $request);
         $this->clientService = $clientService;
@@ -74,6 +77,7 @@ class DashboardController extends Controller {
         $this->userSession = $userSession;
         $this->logger = $logger;
         $this->l = $l;
+        $this->memberHandoverService = $memberHandoverService;
     }
 
     /**
@@ -403,6 +407,29 @@ class DashboardController extends Controller {
             return null;
         }
         return $this->orgOverviewService->resolveOrgId($user->getUID());
+    }
+
+    /**
+     * What handing over one member's work would move, read-only. Both members
+     * must belong to the caller's organization; target is optional (without
+     * it the preview cannot say which projects the target is already in).
+     *
+     * @NoAdminRequired
+     * @NoCSRFRequired
+     */
+    public function getMemberHandoverPreview(string $userId, string $target = ''): JSONResponse {
+        return $this->guard(function () use ($userId, $target) {
+            $orgId = $this->callerOrgId();
+            if ($orgId === null) {
+                return new JSONResponse(['error' => 'no_org'], 403);
+            }
+            $target = trim($target);
+            if (!$this->memberHandoverService->isMember($orgId, $userId)
+                || ($target !== '' && !$this->memberHandoverService->isMember($orgId, $target))) {
+                return new JSONResponse(['error' => 'not_in_org'], 404);
+            }
+            return new JSONResponse($this->memberHandoverService->preview($orgId, $userId, $target === '' ? null : $target));
+        });
     }
 
     /**

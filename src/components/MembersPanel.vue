@@ -472,11 +472,26 @@
             >
               {{ roleLabel(member.role) }}
             </span>
+            <span
+              v-if="runningHandovers[member.userId]"
+              class="iz-pill iz-pill--accent members-panel__ho-running"
+            >
+              <span class="iz-spinner iz-spinner--sm" aria-hidden="true"></span>
+              {{ t("Handover running…") }}
+            </span>
+            <button
+              v-else-if="canHandOver(member)"
+              type="button"
+              class="iz-btn iz-btn--sm members-panel__ho-btn"
+              :title="t('Hand over {name}\'s work to another member', { name: member.displayName || member.userId })"
+              @click.stop="openHandover(member)"
+            >{{ t("Hand over") }}</button>
             <button
               v-if="canAdd && !isOwner(member)"
               type="button"
               class="members-panel__remove-btn"
-:title="t('Remove member')"
+              :title="t('Remove member')"
+              :disabled="removeCheckingUid === member.userId"
               @click.stop="requestRemove(member.userId)"
             >
               <svg
@@ -618,6 +633,25 @@
           <div v-else class="members-panel__tasks-empty">
             {{ t("No task assignments yet") }}
           </div>
+
+          <!-- What a handover of this member would move -->
+          <div
+            v-if="canHandOver(member) && workByUid[member.userId]"
+            class="members-panel__work"
+          >
+            <div class="members-panel__work-text">
+              <span class="iz-label members-panel__work-label">{{ t("Work to hand over") }}</span>
+              <span v-if="workByUid[member.userId].loading" class="members-panel__work-line">{{ t("Loading…") }}</span>
+              <span v-else-if="workByUid[member.userId].error" class="members-panel__work-line">{{ workByUid[member.userId].error }}</span>
+              <span v-else class="members-panel__work-line">{{ workLine(workByUid[member.userId].preview) }}</span>
+            </div>
+            <button
+              v-if="!runningHandovers[member.userId]"
+              type="button"
+              class="iz-btn iz-btn--sm"
+              @click.stop="openHandover(member)"
+            >{{ t("Hand over work…") }}</button>
+          </div>
         </div>
       </div>
 
@@ -649,7 +683,84 @@
           n("Showing {shown} of %n member", "Showing {shown} of %n members", filteredMembers.length, { shown: paginatedMembers.length })
         }}
       </div>
+
+      <!-- Handovers: what was handed over, and what is still running -->
+      <section
+        v-if="canAdd && (handoverJobs.length || jobsError)"
+        class="members-panel__handovers"
+        :aria-labelledby="'ho-title-' + _uid"
+      >
+        <div class="members-panel__handovers-head">
+          <h4 :id="'ho-title-' + _uid" class="members-panel__handovers-title">{{ t("Handovers") }}</h4>
+          <span class="members-panel__handovers-sub">{{ t("The last 20, newest first") }}</span>
+        </div>
+        <p v-if="jobsError" class="iz-error">{{ jobsError }}</p>
+        <div v-if="handoverJobs.length" class="iz-table-wrap">
+          <table class="iz-table members-panel__ho-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ startedLabel }}</th>
+                <th scope="col">{{ t("From → to") }}</th>
+                <th scope="col">{{ t("By") }}</th>
+                <th scope="col">{{ t("Status") }}</th>
+                <th scope="col">{{ t("What moved") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="job in handoverJobs"
+                :key="'ho-' + job.jobId"
+                class="members-panel__ho-row"
+                tabindex="0"
+                @click="openJob(job)"
+                @keydown.enter.prevent="openJob(job)"
+              >
+                <td class="members-panel__ho-when">{{ formatDateTime(job.createdAt) }}</td>
+                <td>{{ nameOf(job.sourceUserId) }} → {{ nameOf(job.targetUserId) }}</td>
+                <td class="members-panel__ho-by" :data-label="t('By')">{{ nameOf(job.requestedByUserId) }}</td>
+                <td>
+                  <span class="iz-pill" :class="jobPillClass(job)">
+                    <span v-if="jobStateOf(job) === 'running'" class="iz-spinner iz-spinner--sm" aria-hidden="true"></span>
+                    <span v-else class="iz-dot" aria-hidden="true"></span>
+                    {{ jobStateLabel(job) }}
+                  </span>
+                </td>
+                <td class="members-panel__ho-what">
+                  {{ jobWhat(job) }}
+                  <button
+                    v-if="jobStateOf(job) === 'failed'"
+                    type="button"
+                    class="iz-btn iz-btn--sm members-panel__ho-retry"
+                    @click.stop="openJob(job)"
+                  >{{ t("Retry…") }}</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
+
+    <MemberHandoverDialog
+      v-if="handover"
+      :org-id="orgId"
+      :source="handover.source"
+      :members="members"
+      :job="handover.job"
+      @close="closeHandover"
+      @changed="loadJobs"
+    />
+
+    <MemberWorkGuard
+      v-if="guard"
+      :name="guard.name"
+      :preview="guard.preview"
+      :busy="removingUid !== null"
+      :error="removeError || ''"
+      @cancel="cancelGuard"
+      @remove="guardRemove"
+      @handover="guardHandover"
+    />
 
     <ConfirmDialog
       v-if="confirmRemoveUid"
@@ -668,8 +779,17 @@
 
 <script>
 import axios from "@nextcloud/axios";
-import { generateOcsUrl } from "@nextcloud/router";
-import { t, locale } from "../lib/l10n.mjs";
+import { generateOcsUrl, generateUrl } from "@nextcloud/router";
+import { t, n, tc, locale } from "../lib/l10n.mjs";
+import {
+  jobState,
+  jobCounts,
+  realJobs,
+  runningBySource,
+  previewSummary,
+  parseUtc,
+  ocsPayload,
+} from "../lib/memberHandover.mjs";
 
 const OCS_HEADERS = {
   "OCS-APIRequest": "true",
@@ -677,10 +797,14 @@ const OCS_HEADERS = {
 };
 
 import ConfirmDialog from "./ConfirmDialog.vue";
+import MemberHandoverDialog from "./MemberHandoverDialog.vue";
+import MemberWorkGuard from "./MemberWorkGuard.vue";
+
+const JOBS_POLL_MS = 5000;
 
 export default {
   name: "MembersPanel",
-  components: { ConfirmDialog },
+  components: { ConfirmDialog, MemberHandoverDialog, MemberWorkGuard },
   props: {
     embedded: {
       type: Boolean,
@@ -743,6 +867,13 @@ export default {
       revealCreatedPassword: false,
       copyFlags: {},
       toast: null,
+      // Member handover
+      jobs: [],
+      jobsError: null,
+      handover: null, // { source: { userId, displayName }, job }
+      workByUid: {}, // uid -> { loading, error, preview }
+      guard: null, // { uid, name, preview }
+      removeCheckingUid: null,
     };
   },
   created: function () {
@@ -750,8 +881,18 @@ export default {
     this._addSearchToken = 0;
     this._toastTimer = null;
     this._copyTimers = {};
+    this._jobsTimer = null;
+  },
+  mounted: function () {
+    this._onVisible = () => {
+      if (document.visibilityState === "visible") this.loadJobs();
+    };
+    document.addEventListener("visibilitychange", this._onVisible);
+    this.loadJobs();
   },
   beforeDestroy: function () {
+    document.removeEventListener("visibilitychange", this._onVisible);
+    this.stopJobsPolling();
     if (this._addSearchDebounce) clearTimeout(this._addSearchDebounce);
     if (this._toastTimer) clearTimeout(this._toastTimer);
     Object.keys(this._copyTimers || {}).forEach((k) => {
@@ -759,6 +900,16 @@ export default {
     });
   },
   computed: {
+    // "Started" alone is a subscription's start date elsewhere in the app.
+    startedLabel: function () {
+      return tc("Started", "handover");
+    },
+    handoverJobs: function () {
+      return realJobs(this.jobs);
+    },
+    runningHandovers: function () {
+      return runningBySource(this.jobs);
+    },
     removeMessage: function () {
       var uid = this.confirmRemoveUid;
       var m = (this.members || []).find(function (x) { return x.userId === uid; });
@@ -825,6 +976,9 @@ export default {
     },
   },
   watch: {
+    orgId: function () {
+      this.loadJobs();
+    },
     search: function () {
       this.currentPage = 1;
     },
@@ -852,6 +1006,10 @@ export default {
     },
     toggle: function (uid) {
       this.$set(this.expanded, uid, !this.expanded[uid]);
+      if (this.expanded[uid] && !this.workByUid[uid]) {
+        var member = (this.members || []).find(function (m) { return m.userId === uid; });
+        if (member && this.canHandOver(member)) this.loadWork(uid);
+      }
     },
     formatDate: function (dateStr) {
       if (!dateStr) return "—";
@@ -965,16 +1123,54 @@ export default {
         this.addingUid = null;
       }
     },
-    requestRemove: function (uid) {
-      this.confirmRemoveUid = uid;
+    /*
+     * Someone who still owns projects or boards gets the guard first: it
+     * warns and offers the handover, and still lets the admin remove them.
+     * If the check itself fails, the plain confirmation is the fallback.
+     */
+    requestRemove: async function (uid) {
       this.removeError = null;
+      if (this.removeCheckingUid !== null) return;
+      this.removeCheckingUid = uid;
+      var preview = null;
+      try {
+        preview = await this.fetchPreview(uid);
+      } catch (e) {
+        preview = null;
+      } finally {
+        this.removeCheckingUid = null;
+      }
+      if (preview && preview.ownsWork) {
+        this.guard = { uid: uid, name: this.nameOf(uid), preview: preview };
+      } else {
+        this.confirmRemoveUid = uid;
+      }
+    },
+    cancelGuard: function () {
+      if (this.removingUid !== null) return;
+      this.guard = null;
+      this.removeError = null;
+    },
+    guardRemove: async function () {
+      var uid = this.guard && this.guard.uid;
+      if (uid && (await this.removeMember(uid))) this.guard = null;
+    },
+    guardHandover: function () {
+      var uid = this.guard && this.guard.uid;
+      this.guard = null;
+      this.removeError = null;
+      var member = (this.members || []).find(function (m) { return m.userId === uid; });
+      if (member) this.openHandover(member);
     },
     cancelRemove: function () {
       this.confirmRemoveUid = null;
       this.removeError = null;
     },
     confirmRemove: async function (uid) {
-      if (this.removingUid !== null) return;
+      if (await this.removeMember(uid)) this.confirmRemoveUid = null;
+    },
+    removeMember: async function (uid) {
+      if (this.removingUid !== null) return false;
       this.removingUid = uid;
       this.removeError = null;
       try {
@@ -987,11 +1183,13 @@ export default {
             headers: OCS_HEADERS,
           }
         );
-        this.confirmRemoveUid = null;
         this.showToast(t("Removed {uid}", { uid: uid }));
+        this.$delete(this.workByUid, uid);
         this.$emit("reload");
+        return true;
       } catch (e) {
         this.removeError = t("Failed to remove ({code})", { code: this.errorCode(e) });
+        return false;
       } finally {
         this.removingUid = null;
       }
@@ -1145,6 +1343,142 @@ export default {
         setFlag(false);
       }
     },
+    // ── Member handover ─────────────────────────────────────────────────
+    nameOf: function (uid) {
+      var m = (this.members || []).find(function (x) { return x.userId === uid; });
+      return (m && (m.displayName || m.userId)) || uid || "—";
+    },
+    /* The owner manages the organisation; anyone else with someone to hand to can be handed over. */
+    canHandOver: function (member) {
+      return this.canAdd && !!member && !this.isOwner(member)
+        && member.userId !== this.currentUid && (this.members || []).length > 1;
+    },
+    openHandover: function (member) {
+      this.handover = {
+        source: { userId: member.userId, displayName: member.displayName || member.userId },
+        job: null,
+      };
+    },
+    openJob: function (job) {
+      this.handover = {
+        source: { userId: job.sourceUserId, displayName: this.nameOf(job.sourceUserId) },
+        job: job,
+      };
+    },
+    closeHandover: function () {
+      this.handover = null;
+      this.loadJobs();
+    },
+    fetchPreview: async function (uid) {
+      var res = await axios.get(
+        generateUrl("/apps/adminpage/api/members/{uid}/handover-preview", { uid: uid })
+      );
+      return res.data;
+    },
+    loadWork: async function (uid) {
+      this.$set(this.workByUid, uid, { loading: true, error: null, preview: null });
+      try {
+        var preview = await this.fetchPreview(uid);
+        this.$set(this.workByUid, uid, { loading: false, error: null, preview: preview });
+      } catch (e) {
+        this.$set(this.workByUid, uid, {
+          loading: false,
+          error: t("Couldn't look up what would be handed over."),
+          preview: null,
+        });
+      }
+    },
+    workLine: function (preview) {
+      var s = previewSummary(preview);
+      if (s.nothingToHandOver) return t("No projects or boards to hand over.");
+      var parts = [];
+      if (s.ownedProjects.length) parts.push(n("Owns %n project", "Owns %n projects", s.ownedProjects.length));
+      if (s.boardCount) parts.push(n("owns %n Deck board", "owns %n Deck boards", s.boardCount));
+      if (s.projectCount) parts.push(n("on %n project", "on %n projects", s.projectCount));
+      if (s.cardsMoving) parts.push(n("%n card on boards they own", "%n cards on boards they own", s.cardsMoving));
+      return parts.join(" · ");
+    },
+    /*
+     * The organisation's handover jobs. Polled while one runs; when one
+     * finishes, projects, boards and memberships have moved, so the
+     * dashboard's data and the cached previews are out of date.
+     */
+    loadJobs: async function () {
+      if (!this.canAdd || !this.orgId) return;
+      var wasRunning = Object.keys(this.runningHandovers).length > 0;
+      try {
+        var res = await axios.get(
+          generateOcsUrl("/apps/organization/organizations/{orgId}/handover/jobs", { orgId: this.orgId }),
+          { params: { limit: 20, offset: 0, format: "json" }, headers: OCS_HEADERS }
+        );
+        var data = ocsPayload(res);
+        this.jobs = Array.isArray(data) ? data : (data.jobs || []);
+        this.jobsError = null;
+      } catch (e) {
+        this.jobsError = e && e.refused && e.message
+          ? e.message
+          : t("Couldn't load handovers ({code})", { code: this.errorCode(e) });
+      }
+      var running = Object.keys(this.runningHandovers).length > 0;
+      if (wasRunning && !running) {
+        this.workByUid = {};
+        this.$emit("reload");
+      }
+      if (running) this.startJobsPolling();
+      else this.stopJobsPolling();
+    },
+    startJobsPolling: function () {
+      if (this._jobsTimer) return;
+      this._jobsTimer = setInterval(() => {
+        if (document.visibilityState === "visible") this.loadJobs();
+      }, JOBS_POLL_MS);
+    },
+    stopJobsPolling: function () {
+      if (this._jobsTimer) {
+        clearInterval(this._jobsTimer);
+        this._jobsTimer = null;
+      }
+    },
+    jobStateOf: function (job) {
+      return jobState(job);
+    },
+    jobPillClass: function (job) {
+      return {
+        running: "iz-pill--accent",
+        done: "iz-pill--success",
+        failed: "iz-pill--danger",
+      }[jobState(job)] || "iz-pill--muted";
+    },
+    jobStateLabel: function (job) {
+      return {
+        running: t("Running"),
+        done: t("Done"),
+        failed: t("Failed"),
+      }[jobState(job)] || job.status;
+    },
+    jobWhat: function (job) {
+      var state = jobState(job);
+      if (state === "running") return t("In progress");
+      if (state === "failed") return job.errorMessage || t("A step failed.");
+      var c = jobCounts(job);
+      if (!c) return "—";
+      var parts = [];
+      if (c.projects) parts.push(n("%n project moved", "%n projects moved", c.projects));
+      if (c.boards) parts.push(n("%n board moved", "%n boards moved", c.boards));
+      if (c.membershipsAdded) parts.push(n("%n membership added", "%n memberships added", c.membershipsAdded));
+      return parts.length ? parts.join(", ") : t("Nothing needed to change.");
+    },
+    formatDateTime: function (value) {
+      var d = parseUtc(value);
+      if (!d) return value || "—";
+      return d.toLocaleString(locale(), {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    },
     showToast: function (message) {
       if (this._toastTimer) clearTimeout(this._toastTimer);
       this.toast = { message: message };
@@ -1163,6 +1497,9 @@ export default {
   box-shadow: var(--shadow-card, 0 1px 3px rgba(0, 0, 0, 0.08));
   margin-bottom: var(--spacing-xl, 32px);
   overflow: hidden;
+  /* Sized by the panel, not the screen: the theme's side menu decides how
+     much room the dashboard gets. See the @container rules at the end. */
+  container: members-panel / inline-size;
 }
 
 .members-panel--embedded {
@@ -1586,12 +1923,158 @@ export default {
   padding: 8px 0;
 }
 
+/* ─── Member handover ─── */
+.members-panel__ho-running {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.members-panel__work {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-el);
+  background: var(--bg-subtle);
+}
+
+.members-panel__work-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.members-panel__work-label {
+  margin-bottom: 2px;
+}
+
+.members-panel__work-line {
+  font-size: 13px;
+  color: var(--color-text-primary);
+}
+
+.members-panel__handovers {
+  margin-top: 20px;
+}
+
+.members-panel__handovers-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+/* NC core styles bare <h4>. */
+.members-panel__handovers-title {
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.members-panel__handovers-sub {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+/* NC core sets `table { white-space: nowrap }` and the theme keeps headers on
+   one line; without this the names, "What moved" and the longer Dutch headers
+   can't wrap and the table scrolls sideways even on a desktop. */
+.members-panel__ho-table th,
+.members-panel__ho-table td {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.members-panel__ho-row {
+  cursor: pointer;
+}
+
+.members-panel__ho-row:hover,
+.members-panel__ho-row:focus-visible {
+  background: var(--bg-subtle);
+}
+
+.members-panel__ho-table .members-panel__ho-when {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.members-panel__ho-table .iz-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.members-panel__ho-what {
+  color: var(--color-text-secondary);
+}
+
+.members-panel__ho-retry {
+  margin-left: 8px;
+}
+
 @media (max-width: 700px) {
   .members-panel__detail-grid {
     grid-template-columns: 1fr;
   }
   .members-panel__right {
     flex-wrap: wrap;
+  }
+}
+
+/* A narrow panel (a phone, or a tablet with the side menu open): the row's
+   pills and buttons go under the name, the work box stacks, and each
+   handover becomes a small card instead of a table row. */
+@container members-panel (max-width: 560px) {
+  .members-panel__row {
+    flex-wrap: wrap;
+  }
+  .members-panel__right {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    flex-shrink: 1;
+  }
+  .members-panel__detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .members-panel__work {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .members-panel__ho-table thead {
+    display: none;
+  }
+  .members-panel__ho-table,
+  .members-panel__ho-table tbody,
+  .members-panel__ho-table tr,
+  .members-panel__ho-table td {
+    display: block;
+  }
+  .members-panel__ho-table tr {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--color-border, var(--bg-subtle));
+  }
+  .members-panel__ho-table tbody tr:last-child {
+    border-bottom: none;
+  }
+  .members-panel__ho-table td {
+    padding: 2px 0;
+    border-bottom: none;
+  }
+  .members-panel__ho-table .members-panel__ho-when {
+    font-size: 12px;
+    color: var(--color-text-muted);
+    white-space: normal;
+  }
+  .members-panel__ho-by::before {
+    content: attr(data-label) ": ";
+    color: var(--color-text-muted);
   }
 }
 

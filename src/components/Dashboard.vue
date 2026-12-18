@@ -315,7 +315,9 @@ export default {
 /* ---- Cross-cutting In Zicht behaviours (unscoped so they reach every child
    component's elements regardless of scoped data-v attributes) ---- */
 
-/* Space Grotesk on titles + big value numerals across all panels */
+/* Space Grotesk on titles + big value numerals across all panels. Each rule
+   also names .adminpage-modal-host, the <body> holder dialogs are lifted into
+   (src/lib/liftLayer.mjs). */
 .adminpage-dashboard [class*="__title"],
 .adminpage-dashboard [class*="__metric-value"],
 .adminpage-dashboard [class*="__value"],
@@ -323,7 +325,15 @@ export default {
 .adminpage-dashboard [class*="__figure"],
 .adminpage-dashboard [class*="__number"],
 .adminpage-dashboard [class*="__amount"],
-.adminpage-dashboard [class*="__headline"] {
+.adminpage-dashboard [class*="__headline"],
+.adminpage-modal-host [class*="__title"],
+.adminpage-modal-host [class*="__metric-value"],
+.adminpage-modal-host [class*="__value"],
+.adminpage-modal-host [class*="__count"],
+.adminpage-modal-host [class*="__figure"],
+.adminpage-modal-host [class*="__number"],
+.adminpage-modal-host [class*="__amount"],
+.adminpage-modal-host [class*="__headline"] {
   font-family: "Space Grotesk", system-ui, -apple-system, sans-serif;
 }
 
@@ -331,13 +341,17 @@ export default {
    No :focus-visible ring: NC core's
    `button:not(.button-vue,…):not(:disabled,.primary):focus-visible { outline: … !important }`
    wins over anything we can set here, so such a rule would be dead CSS. */
-.adminpage-dashboard [class*="btn"] {
+.adminpage-dashboard [class*="btn"],
+.adminpage-modal-host [class*="btn"] {
   transition: background-color 0.2s ease, border-color 0.2s ease,
     box-shadow 0.2s ease, transform 0.2s ease;
 }
 .adminpage-dashboard [class*="btn--primary"]:hover:not(:disabled),
 .adminpage-dashboard [class*="__create-btn"]:hover:not(:disabled),
-.adminpage-dashboard [class*="__add-btn"]:hover:not(:disabled) {
+.adminpage-dashboard [class*="__add-btn"]:hover:not(:disabled),
+.adminpage-modal-host [class*="btn--primary"]:hover:not(:disabled),
+.adminpage-modal-host [class*="__create-btn"]:hover:not(:disabled),
+.adminpage-modal-host [class*="__add-btn"]:hover:not(:disabled) {
   transform: translateY(-2px);
   box-shadow: var(--iz-shadow-accent);
 }

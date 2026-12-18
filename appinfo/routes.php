@@ -11,6 +11,7 @@ return [
         ['name' => 'dashboard#getProjectGeocode', 'url' => '/api/projects/{projectId}/geocode', 'verb' => 'GET'],
         ['name' => 'dashboard#getProjectGeocodes', 'url' => '/api/projects/geocodes', 'verb' => 'GET'],
         ['name' => 'dashboard#getBackupJobs', 'url' => '/api/backup-jobs', 'verb' => 'GET'],
+        ['name' => 'dashboard#getMemberHandoverPreview', 'url' => '/api/members/{userId}/handover-preview', 'verb' => 'GET'],
 
         // Public dashboard routes
         ['name' => 'public_page#index', 'url' => '/public/{token}', 'verb' => 'GET'],
