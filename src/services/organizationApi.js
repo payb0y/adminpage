@@ -1,6 +1,7 @@
 import axios from "@nextcloud/axios";
 import { generateUrl } from "@nextcloud/router";
 import { t } from "../lib/l10n.mjs";
+import { refusalMessage } from "../lib/memberHandover.mjs";
 
 const OCS_HEADERS = {
   "OCS-APIRequest": "true",
@@ -36,8 +37,20 @@ function requestConfig() {
   return { headers: OCS_HEADERS, params: { format: "json" } };
 }
 
+/**
+ * The message to show for a refusal the organization app sent as its HTML
+ * "Access Denied" page (status 200), e.g. an expired subscription. The page's
+ * own sentence is translated when the Dutch bundle has it.
+ */
+export function refusalText(message) {
+  return message ? t(message) : t("The organization app refused this request.");
+}
+
 function unwrap(response) {
   const data = response && response.data;
+  if (typeof data === "string") {
+    throw new Error(refusalText(refusalMessage(data)));
+  }
   if (!data || !data.ocs || data.ocs.data === undefined) {
     throw new Error(t("The server returned an invalid organization response."));
   }

@@ -1464,7 +1464,15 @@
         "_{target} is already on the project {source} is on_::_{target} is already on all %n projects {source} is on_": [
             "{target} zit al in het project waarin {source} zit",
             "{target} zit al in alle %n projecten waarin {source} zit"
-        ]
+        ],
+        "The organization app refused this request.": "De organisatie-app heeft dit verzoek geweigerd.",
+        "Authentication required to access this resource.": "U moet ingelogd zijn om dit te openen.",
+        "You are not a member of a valid organization.": "U bent geen lid van een geldige organisatie.",
+        "Your organization does not have an active subscription. Please contact your administrator.": "Uw organisatie heeft geen actief abonnement. Neem contact op met uw beheerder.",
+        "Your organization subscription has undetermined ending time. Please contact your administrator to renew.": "Het abonnement van uw organisatie heeft geen einddatum. Neem contact op met uw beheerder om het te verlengen.",
+        "Your organization's subscription has expired. Please contact your administrator to renew.": "Het abonnement van uw organisatie is verlopen. Neem contact op met uw beheerder om het te verlengen.",
+        "Your organization's subscription is currently paused. Please contact your administrator to resume it.": "Het abonnement van uw organisatie is gepauzeerd. Neem contact op met uw beheerder om het te hervatten.",
+        "Your organization's subscription is not active. Please contact your administrator.": "Het abonnement van uw organisatie is niet actief. Neem contact op met uw beheerder."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

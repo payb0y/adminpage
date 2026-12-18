@@ -248,6 +248,7 @@
 
 <script>
 import { liftLayer, dropLayer } from "../lib/liftLayer.mjs";
+import { refusalText } from "../services/organizationApi";
 import axios from "@nextcloud/axios";
 import { generateOcsUrl, generateUrl } from "@nextcloud/router";
 import { t, n, locale } from "../lib/l10n.mjs";
@@ -424,7 +425,7 @@ export default {
       this.$emit("close");
     },
     serverMessage(e, fallback) {
-      if (e && e.refused) return e.message || fallback;
+      if (e && e.refused) return refusalText(e.message);
       const msg = e && e.response && e.response.data && e.response.data.ocs
         && e.response.data.ocs.meta && e.response.data.ocs.meta.message;
       if (msg) return msg;

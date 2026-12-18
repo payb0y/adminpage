@@ -797,6 +797,7 @@ const OCS_HEADERS = {
 };
 
 import ConfirmDialog from "./ConfirmDialog.vue";
+import { refusalText } from "../services/organizationApi";
 import MemberHandoverDialog from "./MemberHandoverDialog.vue";
 import MemberWorkGuard from "./MemberWorkGuard.vue";
 
@@ -1085,12 +1086,13 @@ export default {
           }
         );
         if (token !== this._addSearchToken) return;
-        const data =
-          (res.data && res.data.ocs && res.data.ocs.data) || res.data || {};
+        const data = ocsPayload(res);
         this.addSearchResults = data.users || [];
       } catch (e) {
         if (token !== this._addSearchToken) return;
-        this.addError = t("Search failed ({code})", { code: this.errorCode(e) });
+        this.addError = e && e.refused
+          ? refusalText(e.message)
+          : t("Search failed ({code})", { code: this.errorCode(e) });
         this.addSearchResults = [];
       } finally {
         if (token === this._addSearchToken) {
@@ -1103,7 +1105,9 @@ export default {
       this.addingUid = uid;
       this.addError = null;
       try {
-        await axios.post(
+        // A refusal arrives as an HTML page with status 200: ocsPayload
+        // throws on it, so it isn't reported as "Added".
+        ocsPayload(await axios.post(
           generateOcsUrl(
             "/apps/organization/organizations/" + this.orgId + "/members"
           ),
@@ -1112,13 +1116,15 @@ export default {
             params: { userId: uid, format: "json" },
             headers: OCS_HEADERS,
           }
-        );
+        ));
         var msg = t("Added {uid}", { uid: uid });
         this.closeAddMode();
         this.showToast(msg);
         this.$emit("reload");
       } catch (e) {
-        this.addError = t("Failed to add ({code})", { code: this.errorCode(e) });
+        this.addError = e && e.refused
+          ? refusalText(e.message)
+          : t("Failed to add ({code})", { code: this.errorCode(e) });
       } finally {
         this.addingUid = null;
       }
@@ -1174,7 +1180,7 @@ export default {
       this.removingUid = uid;
       this.removeError = null;
       try {
-        await axios.delete(
+        ocsPayload(await axios.delete(
           generateOcsUrl(
             "/apps/organization/organizations/" + this.orgId + "/members/" + encodeURIComponent(uid)
           ),
@@ -1182,13 +1188,15 @@ export default {
             params: { format: "json" },
             headers: OCS_HEADERS,
           }
-        );
+        ));
         this.showToast(t("Removed {uid}", { uid: uid }));
         this.$delete(this.workByUid, uid);
         this.$emit("reload");
         return true;
       } catch (e) {
-        this.removeError = t("Failed to remove ({code})", { code: this.errorCode(e) });
+        this.removeError = e && e.refused
+          ? refusalText(e.message)
+          : t("Failed to remove ({code})", { code: this.errorCode(e) });
         return false;
       } finally {
         this.removingUid = null;
@@ -1263,13 +1271,13 @@ export default {
       this.newUserSubmitting = true;
       this.newUserError = null;
       try {
-        await axios.post(
+        ocsPayload(await axios.post(
           generateOcsUrl(
             "/apps/organization/organizations/" + this.orgId + "/users"
           ),
           null,
           { params: params, headers: OCS_HEADERS }
-        );
+        ));
         if (nu.autoGenerate) {
           this.createdUser = { uid: params.userId, password: nu.password };
           this.revealCreatedPassword = false;
@@ -1291,6 +1299,7 @@ export default {
     },
     extractServerError: function (err, fallback) {
       if (!err) return fallback;
+      if (err.refused) return refusalText(err.message);
       if (!err.response) return t("Couldn't reach the server. Try again.");
       var ocsMsg =
         err.response.data &&
@@ -1415,8 +1424,8 @@ export default {
         this.jobs = Array.isArray(data) ? data : (data.jobs || []);
         this.jobsError = null;
       } catch (e) {
-        this.jobsError = e && e.refused && e.message
-          ? e.message
+        this.jobsError = e && e.refused
+          ? refusalText(e.message)
           : t("Couldn't load handovers ({code})", { code: this.errorCode(e) });
       }
       var running = Object.keys(this.runningHandovers).length > 0;
