@@ -1472,7 +1472,10 @@
         "Your organization subscription has undetermined ending time. Please contact your administrator to renew.": "Het abonnement van uw organisatie heeft geen einddatum. Neem contact op met uw beheerder om het te verlengen.",
         "Your organization's subscription has expired. Please contact your administrator to renew.": "Het abonnement van uw organisatie is verlopen. Neem contact op met uw beheerder om het te verlengen.",
         "Your organization's subscription is currently paused. Please contact your administrator to resume it.": "Het abonnement van uw organisatie is gepauzeerd. Neem contact op met uw beheerder om het te hervatten.",
-        "Your organization's subscription is not active. Please contact your administrator.": "Het abonnement van uw organisatie is niet actief. Neem contact op met uw beheerder."
+        "Your organization's subscription is not active. Please contact your administrator.": "Het abonnement van uw organisatie is niet actief. Neem contact op met uw beheerder.",
+        "Open project Tasks ↗": "Openen in Voortgangsmonitor ↗",
+        "Click an issue to open where it is fixed": "Klik op een melding om te openen waar u deze oplost",
+        "{name}: opens where this is fixed, in a new tab": "{name}: opent waar u dit oplost, in een nieuw tabblad"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

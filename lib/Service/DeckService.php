@@ -79,6 +79,9 @@ class DeckService {
                     ELSE 'open'
                 END AS task_status,
                 CASE
+                    -- Finished cards are never late: the same rule as the Deadlines
+                    -- tile (fetchDueStats) and the KPI row (KpiService).
+                    WHEN c.done IS NOT NULL OR s.title = 'Approved/Done'       THEN 'closed'
                     WHEN c.duedate IS NULL                                     THEN 'nodue'
                     WHEN CAST(c.duedate AS DATE) < CURRENT_DATE                           THEN 'overdue'
                     WHEN CAST(c.duedate AS DATE) = CURRENT_DATE                           THEN 'today'

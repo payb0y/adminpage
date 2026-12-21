@@ -313,37 +313,50 @@
         <div class="proj-details__card">
           <h4 class="proj-details__card-title">{{ t("Due Dates") }}</h4>
           <div class="proj-details__due-grid">
-            <div
-              class="proj-details__due-item"
+            <button
+              type="button"
+              class="proj-details__due-item proj-details__due-item--action"
               :class="{
                 'proj-details__due-item--danger': true,
                 'proj-details__due-item--pulse':
                   selectedProject.dueStats.overdue > 0,
               }"
+              :disabled="!selectedProject.dueStats.overdue"
+              @click="showDueTasks('overdue')"
             >
               <span class="proj-details__due-value">{{
                 selectedProject.dueStats.overdue
               }}</span>
               <span class="proj-details__due-label">{{ t("Overdue") }}</span>
-            </div>
-            <div class="proj-details__due-item proj-details__due-item--warning">
+            </button>
+            <button
+              type="button"
+              class="proj-details__due-item proj-details__due-item--action proj-details__due-item--warning"
+              :disabled="!selectedProject.dueStats.today"
+              @click="showDueTasks('today')"
+            >
               <span class="proj-details__due-value">{{
                 selectedProject.dueStats.today
               }}</span>
               <span class="proj-details__due-label">{{ t("Due Today") }}</span>
-            </div>
+            </button>
             <div class="proj-details__due-item proj-details__due-item--info">
               <span class="proj-details__due-value">{{
                 selectedProject.dueStats.upcoming
               }}</span>
               <span class="proj-details__due-label">{{ t("Upcoming") }}</span>
             </div>
-            <div class="proj-details__due-item proj-details__due-item--muted">
+            <button
+              type="button"
+              class="proj-details__due-item proj-details__due-item--action proj-details__due-item--muted"
+              :disabled="!selectedProject.dueStats.no_due"
+              @click="showDueTasks('nodue')"
+            >
               <span class="proj-details__due-value">{{
                 selectedProject.dueStats.no_due
               }}</span>
               <span class="proj-details__due-label">{{ t("No Due Date") }}</span>
-            </div>
+            </button>
           </div>
         </div>
 
@@ -1052,6 +1065,14 @@
                       </svg>
                       {{ task.title }}
                     </a>
+                    <a
+                      v-else-if="cardUrl(task)"
+                      :href="cardUrl(task)"
+                      target="_blank"
+                      rel="noopener"
+                      class="proj-details__tb-card-link"
+                      :title="t('Open project Tasks ↗')"
+                    >{{ task.title }}</a>
                     <template v-else>{{ task.title }}</template>
                   </td>
                   <td>
@@ -1142,6 +1163,8 @@ import ProjectMap from "./ProjectMap.vue";
 import UpcomingEventsPanel from "./UpcomingEventsPanel.vue";
 import axios from "@nextcloud/axios";
 import { generateUrl } from "@nextcloud/router";
+import { projectTasksPath } from "../lib/appLinks.mjs";
+import { taskBrowserFilters } from "../lib/drillDown.mjs";
 import { t, n, tc, locale } from "../lib/l10n.mjs";
 import {
   PROJECT_STATUS_FILTERS,
@@ -1287,6 +1310,17 @@ export default {
   watch: {
     selectedProjectId: function (newId) {
       this.resetFilters();
+      // Picked from a filtered strip ("Has Overdue" …): open the task list on
+      // that same problem instead of on every task.
+      var carried = taskBrowserFilters({
+        due: this.tabTaskDueFilter,
+        status: this.tabTaskStatusFilter,
+      });
+      if (newId && (carried.due || carried.status)) {
+        this.tbFilterDue = carried.due;
+        this.tbFilterStatus = carried.status;
+        this.scrollToTaskBrowser();
+      }
       if (newId) {
         this.ensureProjectMembersLoaded(newId);
         this.fetchProjectGeocode(newId);
@@ -1687,6 +1721,13 @@ export default {
     },
   },
   methods: {
+    /* The project's Deck board, in the Projects app's Tasks tab. Not on a
+       public share link: its visitors have no Nextcloud account. */
+    cardUrl: function (task) {
+      if (this.publicToken || !this.selectedProject) return null;
+      var path = projectTasksPath(this.selectedProject.id);
+      return path ? generateUrl(path) : null;
+    },
     resetFilters: function () {
       this.tbFilterName = "";
       this.tbFilterStatus = "";
@@ -1803,6 +1844,47 @@ export default {
     sortArrow: function (key) {
       if (this.tbSortKey !== key) return "↕";
       return this.tbSortDir === "asc" ? "↑" : "↓";
+    },
+    /* From the Deadlines tile: show exactly those tasks, wherever the list was. */
+    showDueTasks: function (val) {
+      this.tbFilterName = "";
+      this.tbFilterStatus = "";
+      this.tbFilterDue = val;
+      this.tbPage = 1;
+      this.scrollToTaskBrowser();
+    },
+    /* Brings the task list into view. A freshly picked project lays out its
+       charts and map a moment after the list renders, which pushes the list
+       down past a target computed once; so for a short while the scroll
+       follows the list, and stops as soon as the user scrolls themselves. */
+    scrollToTaskBrowser: function () {
+      var self = this;
+      this.$nextTick(function () {
+        var find = function () {
+          var el = self.$el && self.$el.querySelector(".proj-details__tb-table-wrap");
+          return el ? el.closest(".proj-details__card") || el : null;
+        };
+        var target = find();
+        if (!target) return;
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (typeof ResizeObserver === "undefined") return;
+        var stop = function () {
+          observer.disconnect();
+          clearTimeout(timer);
+          ["wheel", "touchstart", "keydown"].forEach(function (type) {
+            window.removeEventListener(type, stop, true);
+          });
+        };
+        var observer = new ResizeObserver(function () {
+          var again = find();
+          if (again) again.scrollIntoView({ behavior: "auto", block: "start" });
+        });
+        observer.observe(self.$el);
+        var timer = setTimeout(stop, 1500);
+        ["wheel", "touchstart", "keydown"].forEach(function (type) {
+          window.addEventListener(type, stop, true);
+        });
+      });
     },
     toggleDueFilter: function (val) {
       this.tbFilterDue = this.tbFilterDue === val ? "" : val;
@@ -2645,6 +2727,45 @@ export default {
   border-radius: 8px;
 }
 
+.proj-details__due-item--action {
+  /* A bare <button> is painted by Nextcloud core; undo that. */
+  margin: 0;
+  width: 100%;
+  min-height: 0;
+  border: 2px solid transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+/* Core's button rules out-rank a single class, so the tile colours are
+   restated for the button form. */
+.proj-details__due-grid button.proj-details__due-item--action {
+  border: 2px solid transparent;
+  margin: 0;
+}
+.proj-details__due-grid button.proj-details__due-item--danger {
+  background: var(--color-badge-danger-bg);
+}
+.proj-details__due-grid button.proj-details__due-item--warning {
+  background: var(--color-badge-warning-bg);
+}
+.proj-details__due-grid button.proj-details__due-item--muted {
+  background: var(--bg-subtle);
+}
+.proj-details__due-grid button.proj-details__due-item--pulse {
+  border-color: var(--color-danger);
+}
+.proj-details__due-item--action:hover:not(:disabled) {
+  border-color: var(--color-border-dark, currentColor);
+}
+.proj-details__due-item--action:focus-visible {
+  outline: 2px solid var(--color-primary-element);
+  outline-offset: 2px;
+}
+.proj-details__due-item--action:disabled {
+  cursor: default;
+  opacity: 1;
+}
 .proj-details__due-item--danger {
   background: var(--color-badge-danger-bg);
 }
@@ -3156,6 +3277,16 @@ export default {
 }
 .proj-details__tb-row--sign > td:first-child {
   box-shadow: inset 3px 0 0 var(--color-badge-warning-text);
+}
+.proj-details__tb-card-link {
+  color: var(--color-text-primary);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--color-border-dark, currentColor);
+}
+.proj-details__tb-card-link:hover,
+.proj-details__tb-card-link:focus-visible {
+  color: var(--accent, var(--color-primary-element));
+  border-bottom-color: currentColor;
 }
 .proj-details__tb-sign-link {
   display: inline-flex;

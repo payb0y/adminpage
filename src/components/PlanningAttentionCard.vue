@@ -127,7 +127,7 @@
             type="button"
             class="planning-attention__item planning-attention__item--warning"
             :disabled="!issue.projectId"
-            :aria-label="t('Open project timeline: {name}', { name: issue.projectName })"
+            :aria-label="issuePath(issue) ? t('{name}: opens where this is fixed, in a new tab', { name: issue.projectName }) : t('Open project timeline: {name}', { name: issue.projectName })"
             @click="openIssueProject(issue)"
           >
             <span class="planning-attention__item-body">
@@ -137,12 +137,16 @@
               </span>
               <span class="planning-attention__item-note">{{ issue.note }}</span>
             </span>
-            <svg v-if="issue.projectId" class="planning-attention__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg v-if="issuePath(issue)" class="planning-attention__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 17 17 7" />
+              <polyline points="8 7 17 7 17 16" />
+            </svg>
+            <svg v-else-if="issue.projectId" class="planning-attention__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="9 18 15 12 9 6" />
             </svg>
           </button>
         </div>
-        <p class="planning-attention__hint">{{ t('Click a project to open its timeline') }}</p>
+        <p class="planning-attention__hint">{{ t('Click an issue to open where it is fixed') }}</p>
       </template>
     </div>
   </section>
@@ -151,6 +155,8 @@
 <script>
 import PlanningGapDetails from "./PlanningGapDetails.vue";
 import { t, locale } from "../lib/l10n.mjs";
+import { generateUrl } from "@nextcloud/router";
+import { scheduleIssuePath } from "../lib/appLinks.mjs";
 
 export default {
   name: "PlanningAttentionCard",
@@ -227,8 +233,19 @@ export default {
     toggleGap: function (gap) {
       this.selectedGap = this.selectedGap && this.selectedGap.id === gap.id ? null : gap;
     },
+    issuePath: function (issue) {
+      return scheduleIssuePath(issue);
+    },
+    // Planning issues open where they are fixed: execution and handover on
+    // the project's Planning tab, a card's missing dates on that card. Other
+    // issues open the dashboard's own timeline for the project, as before.
     openIssueProject: function (issue) {
       if (!issue || !issue.projectId) return;
+      var path = scheduleIssuePath(issue);
+      if (path) {
+        window.open(generateUrl(path), "_blank", "noopener");
+        return;
+      }
       this.$emit("open-project", {
         id: Number(issue.projectId),
         name: issue.projectName || "",

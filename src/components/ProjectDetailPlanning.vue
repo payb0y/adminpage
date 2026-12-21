@@ -130,6 +130,7 @@
 
 <script>
 import { generateUrl } from "@nextcloud/router";
+import { projectPath, projectTasksPath } from "../lib/appLinks.mjs";
 import GanttChart from "./ProjectTimeline/GanttChart.vue";
 import { t, locale } from "../lib/l10n.mjs";
 
@@ -222,10 +223,14 @@ export default {
     },
     openDeckBoard() {
       if (!this.project.boardId) return;
-      window.open(generateUrl("/apps/deck/#/board/" + this.project.boardId), "_blank");
+      // The board inside the Projects app, never the Deck app itself.
+      window.open(generateUrl(projectTasksPath(this.project.id) || "/apps/projectcreatoraio/"), "_blank");
     },
+    // This project's Planning tab, where its schedule is edited — not
+    // Projecten's start page, which opens whatever project was last open there.
     openProjectsApp() {
-      window.open(generateUrl("/apps/projectcreatoraio/"), "_blank");
+      var path = projectPath(this.project.id, "planning") || "/apps/projectcreatoraio/";
+      window.open(generateUrl(path), "_blank");
     },
   },
 };

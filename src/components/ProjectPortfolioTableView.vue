@@ -449,6 +449,7 @@ import PlanningGapDetails from "./PlanningGapDetails.vue";
 import PortfolioIssuesDrawer from "./PortfolioIssuesDrawer.vue";
 import PeopleLoadGrid from "./PeopleLoadGrid.vue";
 import { t, n, locale, formatNumber } from "../lib/l10n.mjs";
+import { projectTasksPath } from "../lib/appLinks.mjs";
 
 export default {
   name: "ProjectPortfolioTableView",
@@ -985,7 +986,8 @@ export default {
     },
     openDeckBoard: function (project) {
       if (!project.boardId) return;
-      var url = generateUrl("/apps/deck/#/board/" + project.boardId);
+      // The board inside the Projects app, never the Deck app itself.
+      var url = generateUrl(projectTasksPath(project.id) || "/apps/projectcreatoraio/");
       window.open(url, "_blank");
     },
   },
